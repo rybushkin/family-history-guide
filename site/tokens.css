@@ -1,0 +1,19 @@
+:root {
+  --paper:#f4f2ec; --paper-bright:#faf8f2; --ink:#191917; --faint:#595850;
+  --hair:#cfccc1; --accent:#ff5c45; --rust:#a93620; --hover:#ff775e;
+  --forest:#203f34; --mist:#e9eee6; --lightline:#92a79b;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --xl:clamp(3.35rem,6.64vw,6.28rem); --lg:clamp(2.55rem,4vw,3.8rem);
+  --h3:clamp(1.7rem,2.4vw,2.35rem); --mid:clamp(1.22rem,1.7vw,1.58rem);
+  --body:1.04rem; --small:.91rem; --label:.74rem; --space:clamp(3.75rem,6vw,6rem);
+  --inset:clamp(1.25rem,6.4vw,7.5rem); --max:78rem;
+  --xs:.38rem; --sm:.75rem; --md:1.25rem; --gap:1.65rem; --lgap:2.4rem;
+  --focus:#ab3a24; --line:1px solid var(--hair); --time:140ms;
+}
+@media(max-width:760px) {
+  :root {--xl:clamp(2.7rem,12.95vw,5.25rem);--lg:clamp(2.4rem,9vw,3.4rem);
+    --inset:clamp(1rem,5.4vw,2.7rem);--space:2.8rem;--gap:1.4rem;--body:1rem}
+}
+@media(prefers-reduced-motion:reduce) { :root {--time:0s} }

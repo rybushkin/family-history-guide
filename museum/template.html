@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Семейный музей · Мастерская</title>
+  <link rel="icon" href="data:,">
+  <style>/*CSS*/</style>
+</head>
+<body>
+<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="tree" viewBox="0 0 24 24"><circle cx="12" cy="19" r="3"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><path d="M5 8v4h14V8m-7 4v4"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 13-13 5 5L9 20l-6 1zm10-10 5 5M14 20h7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m5-5-5 5-5-5M4 16v4h16v-4"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.2c-1.6 1.2-2 1.3-2 3M12 17v.1"/></symbol>
+</svg>
+<aside id="studio" data-studio aria-label="Конструктор музея">
+  <header>
+    <div class="bar"><a href="../index.html#museum" class="back"><svg class="left"><use href="#next"/></svg> Путеводитель</a>
+      <button id="closeStudio" class="icon" aria-label="Свернуть мастерскую"><svg><use href="#x"/></svg></button></div>
+    <p class="eyebrow" id="edition">Вымышленный пример</p>
+    <h1><button id="rename"><span id="projectTitle"></span><svg><use href="#edit"/></svg></button></h1>
+    <div class="bar actions"><button class="primary" id="fresh"><svg><use href="#more"/></svg>Создать свой</button><button id="openFile">Открыть JSON</button></div>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </header>
+  <div class="bar caption"><strong>Семейное дерево</strong><small id="count"></small></div>
+  <div id="outline" aria-label="Люди и родство"></div>
+  <footer>
+    <button id="change"><svg><use href="#edit"/></svg>Карточка и родители</button>
+    <button class="primary" id="save"><svg><use href="#down"/></svg>Сохранить музей</button>
+    <small id="status" role="status">Изменения живут в этой вкладке.</small>
+  </footer>
+</aside>
+<main id="stage">
+  <canvas id="gallery" tabindex="0" aria-label="Зал музея. Для движения используйте клавиши W A S D, для поворота — стрелки влево и вправо."></canvas>
+  <div id="fallback" hidden><p>Для прогулки нужен WebGL 2. Можно открыть дерево и читать истории.</p><button id="plainMap">Открыть дерево</button></div>
+  <div class="hud">
+    <button class="glass" id="switch" data-studio><svg><use href="#edit"/></svg>Мастерская</button>
+    <button class="glass" id="walk" data-studio><svg><use href="#expand"/></svg>Прогулка</button>
+    <span class="glass" id="viewerTitle" hidden></span>
+    <button class="glass icon" id="helpBtn" aria-label="Как гулять по музею"><svg><use href="#help"/></svg></button>
+  </div>
+  <button class="glass" id="mini" aria-label="Открыть карту родства"><svg id="miniTree" viewBox="0 0 134 80" aria-hidden="true"></svg><span>Карта залов</span></button>
+  <div id="gates"></div>
+  <div id="floor">
+    <button id="location" class="glass"><span class="eyebrow" id="generation"></span><strong id="who"></strong><span id="sampleFlag" data-studio>Вымышленный пример</span><span id="read">Читать историю</span></button>
+    <div id="arrows" class="glass" aria-label="Движение">
+      <button data-dir="ArrowLeft" aria-label="Повернуть налево"><svg class="left"><use href="#next"/></svg></button>
+      <button data-dir="ArrowUp" aria-label="Вперёд"><svg class="up"><use href="#next"/></svg></button>
+      <button data-dir="ArrowDown" aria-label="Назад"><svg class="down"><use href="#next"/></svg></button>
+      <button data-dir="ArrowRight" aria-label="Повернуть направо"><svg><use href="#next"/></svg></button>
+    </div>
+  </div>
+  <div id="loading" role="status"><svg><use href="#tree"/></svg><span>Собираем музей</span><progress max="1" value="0"></progress></div>
+</main>
+<dialog id="modal" aria-labelledby="modalHeading">
+  <div class="bar"><h2 id="modalHeading"></h2><button class="icon" id="dismiss" aria-label="Закрыть окно"><svg><use href="#x"/></svg></button></div>
+  <div id="body"></div>
+</dialog>
+<template id="editForm" data-studio>
+  <form>
+    <label>Имя и фамилия<input name="person" maxlength="72" autocomplete="off" required></label>
+    <label>Годы или подпись<input name="dates" maxlength="40" autocomplete="off" placeholder="По желанию"></label>
+    <label>История<textarea name="story" maxlength="1600" rows="4" placeholder="Воспоминания, источник, что ещё предстоит узнать"></textarea></label>
+    <div class="photoLine"><img alt="Портрет" hidden><label class="upload">Добавить фото<input type="file" accept="image/jpeg,image/png,image/webp" name="picture"></label><button type="button" class="link remove" hidden>Убрать фото</button></div>
+    <p class="error" role="alert"></p>
+    <button class="primary wide">Применить</button>
+  </form>
+</template>
+<noscript>Для музея нужен JavaScript.</noscript>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*ENGINE*/</script>
+<script data-studio>/*BUILDER*/</script>
+<script>/*START*/</script>
+</body>
+</html>
