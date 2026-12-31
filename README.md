@@ -75,6 +75,10 @@ python3 -m http.server 8794 --bind 127.0.0.1 --directory site
 
 Адрес для предварительного просмотра — [127.0.0.1:8794](http://127.0.0.1:8794/).
 
+## Об авторе
+
+[Андрей Рыбушкин](https://rybushk.in/) · [Студия Bots & Bones](https://bots-n-bones.com/)
+
 ## Откуда взята методика
 
 Ориентиром послужил [ex-ussr-kinship-research Дениса Ширяева](https://github.com/DenisSergeevitch/ex-ussr-kinship-research) и его [каталог источников](https://github.com/DenisSergeevitch/ex-ussr-kinship-research/blob/main/references/seed-sources.md). Для сравнения использована [редакция 1.91.0](https://github.com/DenisSergeevitch/ex-ussr-kinship-research/blob/f146bc76363cf47bcfc1661cddf82090864eb250/SKILL.md). Сохранили формат пяти таблиц. Порядок повторной проверки основан на практике семейного исследования. Инструкции, учебный пример и локальную утилиту подготовили для этого путеводителя.

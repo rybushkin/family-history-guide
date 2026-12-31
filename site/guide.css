@@ -94,6 +94,7 @@ code{font:normal .9em/1.4 var(--mono);color:var(--ink);overflow-wrap:anywhere}
 .prompt button{margin-top:var(--sm)}
 #feedback{margin-left:var(--sm);font-size:var(--small);color:var(--forest)}
 footer{border-top:var(--line);padding-block:var(--lgap);gap:var(--md);font-size:var(--small);color:var(--faint)}
+#about p+p{margin-top:var(--sm)}
 footer>a{flex:none}
 body{overflow-wrap:anywhere}
 header,nav,.folio,.choices button,footer{flex-wrap:wrap}
