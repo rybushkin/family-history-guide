@@ -28,7 +28,7 @@
     <div class="bar actions"><button class="primary" id="fresh"><svg><use href="#more"/></svg>Создать свой</button><button id="openFile">Открыть JSON</button></div>
     <input id="file" type="file" accept=".json,application/json" hidden>
   </header>
-  <div class="bar caption"><strong>Семейное дерево</strong><small id="count"></small></div>
+  <div class="bar caption"><strong>Семейное дерево</strong><small id="count"></small><button type="button" class="icon" data-geography></button></div>
   <div id="outline" aria-label="Люди и родство"></div>
   <footer>
     <button id="change"><svg><use href="#edit"/></svg>Карточка и родители</button>
@@ -43,6 +43,7 @@
     <button class="glass" id="switch" data-studio><svg><use href="#edit"/></svg>Мастерская</button>
     <button class="glass" id="walk" data-studio><svg><use href="#expand"/></svg>Прогулка</button>
     <span class="glass" id="viewerTitle" hidden></span>
+    <button class="glass icon" data-geography></button>
     <button class="glass icon" id="helpBtn" aria-label="Как гулять по музею"><svg><use href="#help"/></svg></button>
   </div>
   <div class="glass" id="styles" role="group" aria-label="Стиль музея">
@@ -70,6 +71,8 @@
 <template id="editForm" data-studio>
   <form>
     <label>Имя и фамилия<input name="person" maxlength="72" autocomplete="off" required></label>
+    <label>Место<input name="place" maxlength="90" autocomplete="off" placeholder="Город или деревня"></label>
+    <div class="geoEditor"><button type="button" name="pin">Поставить точку</button><button type="button" name="unpin">Убрать точку</button></div>
     <label>Годы или подпись<input name="dates" maxlength="40" autocomplete="off" placeholder="По желанию"></label>
     <label>История<textarea name="story" maxlength="1600" rows="4" placeholder="Воспоминания, источник, что ещё предстоит узнать"></textarea></label>
     <div class="photoLine"><img alt="Портрет" hidden><label class="upload">Добавить фото<input type="file" accept="image/jpeg,image/png,image/webp" name="picture"></label><button type="button" class="link remove" hidden>Убрать фото</button></div>

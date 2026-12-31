@@ -128,7 +128,7 @@ function visitor(museum,pictures,onEnter,openStory) {
   };
   canvas.onpointercancel=stop;
   window.addEventListener('keydown',e=>{
-    if($('modal').open||e.metaKey||e.ctrlKey||e.altKey||!renderer||stage.inert)return;
+    if(document.querySelector('dialog[open]')||e.metaKey||e.ctrlKey||e.altKey||!renderer||stage.inert)return;
     if(!['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))return;
     if(e.target.closest('#studio')&&e.code.startsWith('Arrow'))return;
     e.preventDefault();goal=null;keys.add(e.code);redraw();

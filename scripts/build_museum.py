@@ -11,11 +11,11 @@ def read(name):
 def build():
     engine = ['vendor/three.min.js', 'model.js', 'folds.js', 'room.js',
               'prints.js', 'surfaces.js', 'interiors.js', 'yarn.js', 'gallery.js',
-              'studio.js', 'visit.js']
+              'studio.js', 'visit.js', 'earth.js', 'atlas.js', 'geography.js']
     engine_source = '/*\n' + read('vendor/three.LICENSE.txt') + '\n*/\n' + '\n'.join(map(read, engine))
     data = json.dumps(json.loads(read('demo.json')), ensure_ascii=False).replace('<', r'\u003c')
     page = read('template.html')
-    for key, value in [('CSS', read('style.css')), ('DATA', data),
+    for key, value in [('CSS', read('style.css') + '\n' + read('geography.css')), ('DATA', data),
                        ('ENGINE', engine_source), ('BUILDER', read('editor.js')),
                        ('START', read('app.js'))]:
         assert '</script' not in value.lower()

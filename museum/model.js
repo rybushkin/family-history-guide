@@ -20,7 +20,19 @@ const Pedigree=(()=>{
       if(photo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(photo))fail('Не удалось прочитать фотографию.');
       bytes+=photo.length;
       if(bytes>maxBytes-1000000)fail('Фотографии занимают больше 19 МБ. Удалите часть снимков.');
-      return {name:field(node.name,72,true),dates:field(node.dates,40),story:field(node.story,1600),photo,
+      let place;
+      if(node.place!==undefined){
+        const p=node.place;
+        if(!p||typeof p!=='object'||Array.isArray(p))fail('Проверьте место.');
+        place={name:field(p.name,90,true)};
+        if(p.lat!==undefined||p.lon!==undefined){
+          if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180)
+            fail('Проверьте широту и долготу.');
+          place.lat=p.lat;place.lon=p.lon;
+          if(p.example===true)place.example=true;
+        }
+      }
+      return {...(place?{place}:{}),name:field(node.name,72,true),dates:field(node.dates,40),story:field(node.story,1600),photo,
         parents:parents.map(p=>p===null?null:parse(p,depth+1))};
     }
     const style=styles.includes(value.style)?value.style:'paper';

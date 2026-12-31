@@ -160,3 +160,8 @@ input,textarea{width:100%;border:1px solid #bbb4a7;padding:10px 12px;background:
     #viewerTitle{max-width:calc(100% - 195px)}
   }
 }
+.hud [data-geography]{position:absolute;right:0;top:50px}
+.caption [data-geography]{background:#e8e4d7;color:var(--green)}
+.geoEditor{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.geoEditor button{font-size:13px;padding:6px 10px}
+@media(max-width:850px){.hud [data-geography]{top:47px}}

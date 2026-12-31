@@ -119,6 +119,16 @@ function edit(h,child,side){
   function showPhoto(){img.hidden=remove.hidden=!photo;if(photo)img.src=photo}
   for(const key of ['dates','story'])field[key].value=h?.node[key]||'';
   field.person.value=h?.name||'';
+  field.place.value=h?.node.place?.name||'';
+  let pin=Number.isFinite(h?.node.place?.lat)?h.node.place:null;
+  function showPin(){
+    field.pin.textContent=pin?pin.lat.toFixed(4)+'°, '+pin.lon.toFixed(4)+'°':'Поставить точку';
+    field.unpin.hidden=!pin;
+    field.place.required=!!pin;
+  }
+  showPin();
+  field.pin.onclick=()=>geo.open(p=>{pin=p;showPin();if(!field.place.value)field.place.focus()},pin);
+  field.unpin.onclick=()=>{pin=null;showPin()};
   showPhoto();
   remove.onclick=()=>{photo='';showPhoto()};
   const err=form.querySelector('.error'),submit=form.querySelector('.primary');
@@ -129,9 +139,9 @@ function edit(h,child,side){
     catch{err.textContent='Выберите исправный снимок JPEG, PNG или WebP до 16 МБ.'}
     finally{submit.disabled=false}
   };
-  const before=JSON.stringify([field.person.value,field.dates.value,field.story.value,photo]);
+  const before=JSON.stringify([field.person.value,field.dates.value,field.story.value,photo,field.place.value,pin]);
   function pending(){
-    return before!==JSON.stringify([field.person.value,field.dates.value,field.story.value,photo]);
+    return before!==JSON.stringify([field.person.value,field.dates.value,field.story.value,photo,field.place.value,pin]);
   }
   function nextCard(go){
     if(submit.disabled)return;
@@ -145,6 +155,8 @@ function edit(h,child,side){
     const updated=structuredClone(project);
     const node=h?fromPath(updated,h.id):{};
     Object.assign(node,{name:field.person.value,dates:field.dates.value,story:field.story.value,photo});
+    if(field.place.value.trim()||pin)node.place={...pin,name:field.place.value};
+    else delete node.place;
     if(!h)fromPath(updated,child.id).parents[side]=node;
     try{
       await install(updated,h?h.id:child.id+side);
@@ -194,7 +206,7 @@ function saveHTML(){
 }
 function exportsPanel(){
   panel('Сохранить музей').append(
-    el('p','Оба файла содержат все карточки и фотографии. Передавайте их только тем, кому доверяете.'),
+    el('p','Оба файла содержат все карточки, фотографии и координаты. Передавайте их только тем, кому доверяете.'),
     button('Скачать музей · HTML',saveHTML,'primary'),
     el('p','Для прогулки без интернета. Откройте скачанный файл в браузере с поддержкой WebGL 2.','note'),
     button('Скачать проект · JSON',saveJSON),

@@ -61,6 +61,7 @@ $('dismiss').onclick=closePanel;
 function info(h) {
   panel(h.name);
   box.append(el('p',['Поколение '+(h.level+1),h.node.dates].filter(Boolean).join(' · '),'eyebrow'));
+  if(h.node.place)box.append(el('p',h.node.place.name,'note'));
   if(h.node.photo){
     const pic=el('img','','storyPhoto');pic.alt=h.name;pic.src=h.node.photo;box.append(pic);
   }
@@ -141,6 +142,7 @@ $('helpBtn').onclick=()=>{
     el('p','Выбирайте «Бумага», «Пряжа» или «Галерея» вверху экрана. Зал и ракурс сохранятся.'),
     el('p','На клавиатуре используйте W A S D для ходьбы и ← → для поворота. На телефоне удерживайте стрелки внизу.'),
     el('p','В каждом зале есть карточка человека. Нажмите на имя внизу или на портрет. На карте цветная точка отмечает ваш зал. Вверху — предки, внизу — путь назад.'),
+    el('p','В «Зале географии» можно вращать глобус и приближать карту. Выберите место, чтобы увидеть всех связанных с ним людей.'),
     button('К первому залу',()=>jump(museum.home),'primary'),button('Карта залов',showMap));
 };
 $('mini').onclick=$('plainMap').onclick=showMap;
@@ -160,6 +162,10 @@ const started=performance.now();
 if(editable)setupEditor();
 else {$('viewerTitle').textContent=project.title;$('viewerTitle').hidden=false}
 const walk=visitor(museum,pictures,indicate,info);
+const geo=geographyHall({
+  people:()=>museum.rooms.map(h=>({id:h.id,name:h.name,places:h.node.place?[h.node.place]:[],status:'Поколение '+(1+h.level)})),
+  stop:()=>walk.stop(),person:id=>info(museum.byId.get(id))
+});
 async function start(){
   const initial=project;
   if(museum.rooms.some(h=>h.node.photo)){
