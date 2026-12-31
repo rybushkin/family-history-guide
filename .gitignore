@@ -9,6 +9,7 @@ case-intake.yaml
 .env*
 *.pdf
 *.jpg
+!/site/assets/og-museum.jpg
 *.jpeg
 museum-project*.json
 family-museum*.html
