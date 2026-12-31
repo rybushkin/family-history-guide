@@ -25,8 +25,8 @@
   <title>Как найти своих предков · Родословная</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="guide.css?v=about">
-  <script defer src="guide.js?v=styles"></script>
+  <link rel="stylesheet" href="guide.css?v=film">
+  <script defer src="guide.js?v=film"></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">К содержанию</a>
@@ -55,6 +55,7 @@
         <a class="btn coral" href="#steps">Начать поиск <svg aria-hidden="true"><use href="#down"/></svg></a>
         <a class="inline" href="museum/index.html">Создать 3D-музей ↗</a>
       </div>
+      <a class="film-link" href="assets/museum-stories.mp4"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M10 7.5 17 12l-7 4.5Z"/></svg>Музей за 6 шагов <span>0:30</span></a>
     </div>
     <div class="plate" aria-hidden="true"><img src="assets/oak.webp" alt="" width="1254" height="1254" fetchpriority="high"></div>
   </section>
@@ -164,6 +165,7 @@
       </div>
       <a class="preview" href="museum/index.html" aria-label="Прогуляться по музею Карасёвых"><img src="assets/museum.webp" width="1240" height="784" alt="Бумажная ёлка и две арки в зале Марии Карасёвой" loading="lazy"></a>
       <p class="note">Семь залов и три поколения. Все истории, имена и записи вымышлены.</p>
+      <a class="film-link" href="assets/museum-stories.mp4"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M10 7.5 17 12l-7 4.5Z"/></svg>Музей за 6 шагов <span>0:30</span></a>
     </div>
   </section>
   <section class="wrap split" id="skill" aria-labelledby="skill-title">
@@ -191,6 +193,10 @@
     </div>
   </section>
 </main>
+<dialog id="film" aria-label="Как собрать 3D-музей семьи">
+  <form method="dialog"><button type="submit" autofocus>Закрыть <span aria-hidden="true">×</span></button></form>
+  <video controls playsinline preload="none" width="1080" height="1920" aria-label="Шесть шагов от поиска предков до скачивания семейного музея. Все инструкции даны в титрах."></video>
+</dialog>
 <footer class="wrap">
   <div id="about">
     <p>Автор — <a href="https://rybushk.in/">Андрей Рыбушкин</a> · <a href="https://bots-n-bones.com/">Студия Bots &amp; Bones</a> · <a href="https://github.com/rybushkin/family-history-guide">Проект на GitHub</a></p>

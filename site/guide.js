@@ -49,6 +49,26 @@ window.addEventListener('afterprint', () => {
   folded = [];
 });
 
+// The direct MP4 links also work without JavaScript and in the offline guide.
+const film = document.getElementById('film');
+if (typeof film.showModal === 'function') {
+  const video = film.querySelector('video');
+  for (const link of document.querySelectorAll('.film-link')) {
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      if (!video.hasAttribute('src')) video.src = link.href;
+      film.showModal();
+      video.play().catch(() => { /* Native controls remain available. */ });
+    });
+  }
+  film.addEventListener('click', event => {
+    if (event.target === film) film.close();
+  });
+  film.addEventListener('close', () => video.pause());
+}
+
 const picker=document.querySelector('.style-choices');
 const preview=document.querySelector('#museum .preview img');
 const scenes={
