@@ -77,9 +77,12 @@ function visitor(museum,pictures,onEnter,openStory) {
       else move(x*k,z*k);
     }
     renderer.render(view,here);
+    const tools=[$('styles'),$('mini')].map(e=>e.getBoundingClientRect());
+    const rect=canvas.getBoundingClientRect();
     for(const {d,b} of doors){
       const p=renderer.project({x:d.x,y:.37,z:here.z+(d.forward?-7.3:2.27)});
-      b.hidden=!p||p[0]<23||p[0]>canvas.clientWidth-23||p[1]<100||p[1]>canvas.clientHeight-(canvas.clientWidth<516?158:105);
+      b.hidden=!p||tools.some(r=>p[0]+rect.x>r.left-24&&p[0]+rect.x<r.right+24&&
+        p[1]+rect.y>r.top-24&&p[1]+rect.y<r.bottom+24)||p[0]<23||p[0]>canvas.clientWidth-23||p[1]<100||p[1]>canvas.clientHeight-(canvas.clientWidth<516?158:105);
       if(!b.hidden){b.style.left=p[0]+'px';b.style.top=p[1]+'px'}
     }
     if(keys.size||held.size||goal)redraw();

@@ -37,18 +37,25 @@ window.buildGallery=function(canvas,register,museum,pictures){
   const sunMatrix=new T.Matrix4();
   const vertexShader=`
     attribute vec3 pigment;
+    attribute float finish;
+    varying float surface;
     varying vec3 p,n,ink;
     varying vec2 coord;
     void main(){
       p=(modelMatrix*vec4(position,1.)).xyz;
-      n=normal;ink=pigment;coord=uv;
+      n=normal;ink=pigment;coord=uv;surface=finish;
       gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
     }`;
   const fragmentShader=`
     varying vec3 p,n,ink;
     varying vec2 coord;
+    varying float surface;
     uniform mat4 lightSpace;
     uniform sampler2D fibres,depthMap,printMap;
+    #if defined(YARN) || defined(GALLERY)
+    uniform sampler2D fabric;
+    ${surfaceFunctions}
+    #endif
     uniform float texel;
     float shadow(vec3 normal){
       vec3 q=(lightSpace*vec4(p+normal*.011,1.)).xyz*.5+.5;
@@ -89,6 +96,7 @@ window.buildGallery=function(canvas,register,museum,pictures){
       intensity*=1.-shade*(.14+.15*diffuse);
       intensity+=.045*cos(x*.79)+.037*cos(d*1.25)+.028*normal.z;
       // Occlusion in the recessed seams between successive die-cut sheets.
+      #ifdef PAPER
       if(end>-.04&&end<.385&&abs(normal.z)>.94){
         float radius=length(vec2(arch,max(0.,p.y-2.14)));
         float occlusion=0.;
@@ -99,6 +107,7 @@ window.buildGallery=function(canvas,register,museum,pictures){
         }
         intensity*=1.-occlusion;
       }
+      #endif
       vec3 illum=mix(vec3(.997,.99,1.),vec3(1.,.824,.67),age)*level*intensity*ao;
       illum+=vec3(.23,.15,.07)*age*(pool+tunnel*.48);
       vec3 color=ink;
@@ -110,6 +119,7 @@ window.buildGallery=function(canvas,register,museum,pictures){
       #endif
       if(p.y<.002 && normal.y>.9){
         float circle=length(vec2(x,d-5.82));
+        #ifdef PAPER
         if(l==0.){
           illum*=1.-.55*exp(-max(0.,circle-1.)*4.);
           float path=abs(x)-1.44-1.46*smoothstep(5.36,7.53,d);
@@ -123,6 +133,7 @@ window.buildGallery=function(canvas,register,museum,pictures){
         float fold=abs(fract((d+.15)*.263)-.5);
         color*=1.-.072*(1.-smoothstep(0.,.005,fold));
         if(arch<1.38 && tunnel>.9 && abs(arch-.99)<.037) color=vec3(.71,.46,.31);
+        #endif
         float strip=abs(d-4.54-.37*wall);
         float sun=(1.-smoothstep(1.13,1.52,strip))*smoothstep(.44,1.33,wall)*(1.-smoothstep(6.7,8.52,wall));
         illum+=vec3(.19,.16,.098)*sun*level*(1.-shade);
@@ -134,16 +145,28 @@ window.buildGallery=function(canvas,register,museum,pictures){
         (texture2D(fibres,uv*.061).r-.5)*.047+
         (texture2D(fibres,uv*.013).r-.5)*.038+
         (texture2D(fibres,gl_FragCoord.xy/512.).r-.5)*.053;
+      #ifdef YARN
+      ${knitSurface}
+      #elif defined(GALLERY)
+      ${gallerySurface}
+      #else
       color=(color+grain*.72)*illum;
+      #endif
       float fog=smoothstep(9.,29.,length(p-cameraPosition));
       gl_FragColor=vec4(mix(color,vec3(.79,.65,.49)*level,fog*.79),1.);
     }`;
-  function material(map){
+  let fabric;
+  function material(map,style='paper'){
+    if(style==='yarn'&&!fabric){
+      fabric=texture(knitPattern(paint,rand));
+      fabric.wrapS=fabric.wrapT=T.RepeatWrapping;
+    }
     return new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
-      defines:map?{PRINT:1}:{},uniforms:{lightSpace:{value:sunMatrix},depthMap:{value:atlas.depthTexture},
-        texel:{value:1/side},fibres:{value:pulp},printMap:{value:map||null}}});
+      defines:map?{PRINT:1}:{[style.toUpperCase()]:1},uniforms:{lightSpace:{value:sunMatrix},depthMap:{value:atlas.depthTexture},
+        texel:{value:1/side},fabric:{value:fabric||null},fibres:{value:pulp},printMap:{value:map||null}}});
   }
-  const stock=material(),rooms=new Map(),layers=new T.Group();
+  const stocks=new Map(),rooms=new Map(),layers=new T.Group();
+  let stock;
   scene.add(layers);
   const boxGeo=new T.BoxGeometry(),quadGeo=new T.PlaneGeometry();
   const tint=new T.Color();
@@ -168,37 +191,81 @@ window.buildGallery=function(canvas,register,museum,pictures){
     geo.computeVertexNormals();
     return part(g,c,geo);
   }
-  // Bake transforms into one static vertex buffer per stack, preserving
-  // hard normals at each crease. Avoid a draw call for every folded leaf.
+  // Keep the vertex normals of rounded surfaces. Bake local transforms only
+  // once and share indexed vertices instead of duplicating every triangle.
   function batch(g,stage,cast){
     g.updateMatrixWorld(true);
-    const pos=[],rgb=[],uv=[];
-    const v=new V();
+    let count=0,length=0;
+    g.traverse(o=>{
+      if(!o.isMesh)return;
+      count+=o.geometry.attributes.position.count;
+      length+=o.geometry.index?.count||o.geometry.attributes.position.count;
+    });
+    const data=new T.BufferGeometry();
+    function attribute(name,size){
+      const a=new T.BufferAttribute(new Float32Array(count*size),size);
+      data.setAttribute(name,a);return a;
+    }
+    const pos=attribute('position',3),rgb=attribute('pigment',3),uv=attribute('uv',2);
+    const normals=attribute('normal',3),finish=attribute('finish',1);
+    const indices=count>65535?new Uint32Array(length):new Uint16Array(length);
+    const v=new V(),nm=new T.Matrix3();
+    let base=0,offset=0;
     g.traverse(o=>{
       if(!o.isMesh)return;
       const geo=o.geometry,a=geo.attributes.position;
+      const normal=geo.attributes.normal,coord=geo.attributes.uv;
+      const {kind=0,repeatX=1,repeatY=1}=o.userData;
+      nm.getNormalMatrix(o.matrixWorld);
+      const mirror=o.matrixWorld.determinant()<0?-1:1;
       tint.setHex(o.userData.color,T.LinearSRGBColorSpace);
-      for(let j=0;j<(geo.index?.count||a.count);j++){
-        v.fromBufferAttribute(a,geo.index?geo.index.getX(j):j).applyMatrix4(o.matrixWorld);
-        pos.push(v.x,v.y,v.z);rgb.push(tint.r,tint.g,tint.b);uv.push(0,0);
+      for(let j=0;j<a.count;j++){
+        v.fromBufferAttribute(a,j).applyMatrix4(o.matrixWorld);
+        pos.setXYZ(base+j,v.x,v.y,v.z);
+        v.fromBufferAttribute(normal,j).applyNormalMatrix(nm).multiplyScalar(mirror);
+        normals.setXYZ(base+j,v.x,v.y,v.z);
+        rgb.setXYZ(base+j,tint.r,tint.g,tint.b);
+        if(coord)uv.setXY(base+j,coord.getX(j)*repeatX,coord.getY(j)*repeatY);
+        finish.setX(base+j,kind);
       }
+      for(let j=0;j<(geo.index?.count||a.count);j++)indices[offset++]=base+(geo.index?geo.index.getX(j):j);
+      base+=a.count;
     });
-    const data=new T.BufferGeometry();
-    data.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    data.setAttribute('pigment',new T.Float32BufferAttribute(rgb,3));
-    data.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    data.computeVertexNormals();
+    data.setIndex(new T.BufferAttribute(indices,1));
     const m=new T.Mesh(data,stock);if(cast)m.layers.enable(1);stage.add(m);
   }
+  // A single depth-tested glow pass for all the lights in a room.
+  const bloom=new T.ShaderMaterial({
+    transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+    uniforms:{height:{value:1}},
+    vertexShader:`
+      attribute float diameter;
+      uniform float height;
+      void main(){
+        vec4 mv=modelViewMatrix*vec4(position,1.);
+        mv.z+=min(.14,diameter*.13);
+        gl_PointSize=clamp(height*projectionMatrix[1][1]*diameter/(-2.*mv.z),1.,196.);
+        gl_Position=projectionMatrix*mv;
+      }`,
+    fragmentShader:`
+      void main(){
+        vec2 v=gl_PointCoord-.5;
+        float f=dot(v,v);
+        gl_FragColor=vec4(1.,.592,.187,.21*exp(-19.*f)+.36*exp(-93.*f));
+      }`
+  });
   function section(h){
     if(rooms.has(h)){
       const room=rooms.get(h);rooms.delete(h);rooms.set(h,room);return room;
     }
+    if(!stocks.has(museum.style))stocks.set(museum.style,material(null,museum.style));
+    stock=stocks.get(museum.style);
     const stage=group(layers,h.x,0,h.z),remove=[];
     const set=new T.Group(),shell=new T.Group();
     function print(g,map,x,y,z,w,height,item){
       const geo=quadGeo.clone();
       geo.setAttribute('pigment',new T.Float32BufferAttribute(Array(12).fill(1),3));
+      geo.setAttribute('finish',new T.Float32BufferAttribute([0,0,0,0],1));
       const m=new T.Mesh(geo,material(map));
       g.updateWorldMatrix(true,false);
       m.scale.set(w,height,1);m.position.set(x,y,z);m.applyMatrix4(g.matrixWorld);
@@ -210,14 +277,26 @@ window.buildGallery=function(canvas,register,museum,pictures){
           anchor:at(w*.34,-height*.345)}));
       }
     }
-    const kit={T,group,box,part,cut,fold,print,texture,paint,art};
-    paperRoom(h,shell,set,kit,paperFolds(kit),museum);
+    const lights=[],sizes=[];
+    function glow(g,x,y,z,size){
+      const p=g.localToWorld(new V(x,y,z));
+      lights.push(p.x,p.y,p.z);sizes.push(size);
+    }
+    const kit={T,group,box,part,cut,fold,print,texture,paint,art,glow};
+    if(museum.style==='paper')paperRoom(h,shell,set,kit,paperFolds(kit),museum);
+    else interior(h,shell,set,kit,museum);
     batch(shell,stage,false);batch(set,stage,true);
+    if(lights.length){
+      const dots=new T.BufferGeometry();
+      dots.setAttribute('position',new T.Float32BufferAttribute(lights,3));
+      dots.setAttribute('diameter',new T.Float32BufferAttribute(sizes,1));
+      stage.add(new T.Points(dots,bloom));
+    }
     stage.userData.cleanup=()=>{
       for(const f of remove)f?.();
       for(const obj of stage.children){
         obj.geometry.dispose();
-        if(obj.material!==stock){obj.material.uniforms.printMap.value.dispose();obj.material.dispose()}
+        if(obj.material.uniforms.printMap?.value){obj.material.uniforms.printMap.value.dispose();obj.material.dispose()}
       }
       stage.removeFromParent();
     };
@@ -238,7 +317,7 @@ window.buildGallery=function(canvas,register,museum,pictures){
     renderer.setRenderTarget(null);scene.overrideMaterial=null;
     for(const d of h.doors)section(d.to).visible=true;
     for(const [room,s] of rooms){
-      if(rooms.size<=8)break;
+      if(rooms.size<=(museum.style==='paper'?8:5))break;
       if(s.visible||room===museum.home)continue;
       s.userData.cleanup();rooms.delete(room);
     }
@@ -255,7 +334,7 @@ window.buildGallery=function(canvas,register,museum,pictures){
       camera.fov=camera.aspect<.82?Math.min(100,2*Math.atan(.498/camera.aspect)*180/PI):
         camera.aspect<1.28?68:camera.aspect>2?2*Math.atan(1.19/camera.aspect)*180/PI:62;
       camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.7,devicePixelRatio,Math.min(2280/w,2100/h)));
-      renderer.setSize(w,h,false);
+      renderer.setSize(w,h,false);bloom.uniforms.height.value=canvas.height;
     },
     render(view,h){
       show(h);

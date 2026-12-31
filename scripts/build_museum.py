@@ -10,7 +10,8 @@ def read(name):
 
 def build():
     engine = ['vendor/three.min.js', 'model.js', 'folds.js', 'room.js',
-              'prints.js', 'studio.js', 'visit.js']
+              'prints.js', 'surfaces.js', 'interiors.js', 'yarn.js', 'gallery.js',
+              'studio.js', 'visit.js']
     engine_source = '/*\n' + read('vendor/three.LICENSE.txt') + '\n*/\n' + '\n'.join(map(read, engine))
     data = json.dumps(json.loads(read('demo.json')), ensure_ascii=False).replace('<', r'\u003c')
     page = read('template.html')

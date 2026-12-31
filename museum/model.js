@@ -1,6 +1,7 @@
 /* A project is a rooted pedigree. Paths are generated, never trusted from a file. */
 const Pedigree=(()=>{
   const maxDepth=12,maxCount=127,maxBytes=20*1024*1024;
+  const styles=['paper','yarn','gallery'];
   function verify(value) {
     const fail=reason=>{throw new Error(reason)};
     const field=(s,max,required=false)=>{
@@ -22,7 +23,8 @@ const Pedigree=(()=>{
       return {name:field(node.name,72,true),dates:field(node.dates,40),story:field(node.story,1600),photo,
         parents:parents.map(p=>p===null?null:parse(p,depth+1))};
     }
-    return {version:1,title:field(value.title,54,true),root:parse(value.root,0)};
+    const style=styles.includes(value.style)?value.style:'paper';
+    return {version:1,style,title:field(value.title,54,true),root:parse(value.root,0)};
   }
   function layout(project) {
     const rooms=[],byId=new Map(),W=5.8,step=17.6;
@@ -42,8 +44,8 @@ const Pedigree=(()=>{
       const role=d.forward?(d.to.line===1?'Мать':'Отец'):'Обратно';
       return [role,d.to.name];
     }
-    return {W,step,front:8.4,rear:3,lane:2.9,boundary:11.5,home,rooms,byId,label};
+    return {style:project.style,W,step,front:8.4,rear:3,lane:2.9,boundary:11.5,home,rooms,byId,label};
   }
-  return {verify,layout,maxDepth,maxCount,maxBytes};
+  return {verify,layout,styles,maxDepth,maxCount,maxBytes};
 })();
 if(typeof module!=='undefined')module.exports=Pedigree;

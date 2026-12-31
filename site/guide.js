@@ -48,3 +48,21 @@ window.addEventListener('afterprint', () => {
   folded.forEach(item => { item.open = false; });
   folded = [];
 });
+
+const picker=document.querySelector('.style-choices');
+const preview=document.querySelector('#museum .preview img');
+const scenes={
+  paper: [preview.getAttribute('src'), preview.alt],
+  yarn: ['assets/museum-yarn.webp','Вязаный зал со снегирями, ёлкой и двумя клубками у плетёных арок'],
+  gallery: ['assets/museum-gallery.webp','Зал с дубовым паркетом, латунными светильниками и ёлкой в огнях']
+};
+const entries=document.querySelectorAll('a[href="museum/index.html"]');
+picker.hidden=false;
+picker.addEventListener('click',event=>{
+  const choice=event.target.closest('button');
+  if(!choice)return;
+  const style=choice.dataset.style;
+  for(const button of picker.children)button.setAttribute('aria-pressed',String(button===choice));
+  [preview.src,preview.alt]=scenes[style];
+  for(const entry of entries)entry.href='museum/index.html'+(style==='paper'?'':'?style='+style);
+});

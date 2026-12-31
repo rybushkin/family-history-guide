@@ -64,6 +64,7 @@ footer{padding:16px var(--pad) max(16px,env(safe-area-inset-bottom));display:gri
 .gate{position:absolute;transform:translate(-50%,-50%);padding:0;width:44px;border-radius:50%;color:white;background:#235446df}
 .gate.warm{background:#9e402adf}
 #loading,#fallback{position:absolute;inset:0;background:#f7ecda;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font:28px var(--serif)}
+#loading{z-index:2}
 #loading svg{width:48px;height:48px;stroke-width:1}
 progress{width:158px;height:5px;accent-color:var(--green)}
 #fallback{font-size:24px;bottom:15%;top:20%}
@@ -132,3 +133,30 @@ input,textarea{width:100%;border:1px solid #bbb4a7;padding:10px 12px;background:
   #fallback{padding:0 28px;font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+#stage{container-type:inline-size}
+#styles{display:flex;z-index:1;position:absolute;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:3px;gap:1px;border-radius:28px;background:#fff9e9d9}
+#styles button{border:0;border-radius:24px;padding:8px 17px;min-height:42px}
+#styles [aria-pressed=true]{color:white;background:var(--green);box-shadow:0 2px 6px #291a1226}
+#viewerTitle{max-width:calc(50% - 183px)}
+@container (max-width:800px){
+  #styles{left:20px;transform:none;top:calc(max(20px,env(safe-area-inset-top)) + 54px)}
+  #styles button{padding-inline:13px;font-size:13px}
+  #viewerTitle{max-width:calc(100% - 235px)}
+}
+@container (max-width:555px){
+  #styles{left:50%;transform:translateX(-50%);top:calc(max(20px,env(safe-area-inset-top)) + 112px)}
+  #styles button{padding-inline:15px}
+}
+@media(max-width:620px){
+  #styles{top:calc(max(12px,env(safe-area-inset-top)) + 92px);left:50%;transform:translateX(-50%)}
+  #viewerTitle{max-width:calc(100% - 162px)}
+}
+@media(max-height:570px){
+  #styles{top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:2px}
+  #styles button{font-size:12px;padding:6px 11px;min-height:38px}
+  #viewerTitle{max-width:calc(50% - 137px)}
+  @container (max-width:585px){
+    #styles{top:calc(62px + env(safe-area-inset-top))}
+    #viewerTitle{max-width:calc(100% - 195px)}
+  }
+}

@@ -61,6 +61,7 @@ async function install(value,id,dirty=true){
   pictures.clear();for(const [k,v] of decoded)pictures.set(k,v);
   Object.assign(museum,layout);
   project=next;
+  reflectStyle();
   sample=false;changed=dirty;
   closePanel();
   walk.enter(museum.byId.get(id)||museum.home);
@@ -81,7 +82,7 @@ function titleForm(fresh){
   form.onsubmit=async e=>{
     e.preventDefault();
     try{
-      const updated=fresh?{version:1,root:{name:name.firstElementChild.value}}:structuredClone(project);
+      const updated=fresh?{version:1,style:project.style,root:{name:name.firstElementChild.value}}:structuredClone(project);
       updated.title=title.firstElementChild.value;
       await install(updated,fresh?'r':current.id);
       if(fresh)edit(current);

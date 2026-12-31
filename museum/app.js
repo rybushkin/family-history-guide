@@ -5,7 +5,25 @@ const template=editable?document.documentElement.cloneNode(true):null;
 const compact=matchMedia('(max-width:850px)');
 const pictures=new Map(),modal=$('modal'),box=$('body');
 let project=Pedigree.verify(JSON.parse($('data').textContent));
+const requestedStyle=new URLSearchParams(location.search).get('style');
+if(editable&&Pedigree.styles.includes(requestedStyle))project.style=requestedStyle;
 let current,museum=Pedigree.layout(project);
+function reflectStyle(){
+  for(const b of $('styles').children)b.setAttribute('aria-pressed',String(b.dataset.style===project.style));
+}
+reflectStyle();
+for(const b of $('styles').children)b.onclick=()=>{
+  const next=b.dataset.style;
+  if(project.style===next)return;
+  walk.stop();
+  project.style=museum.style=next;
+  reflectStyle();
+  walk.clear();walk.redraw();
+  if(editable&&!sample){
+    changed=true;
+    $('status').textContent='Для продолжения работы скачайте JSON.';
+  }
+};
 function el(tag,txt='',cls=''){
   const node=document.createElement(tag);node.textContent=txt;
   if(cls)node.className=cls;
@@ -120,6 +138,7 @@ function showMap(){
 $('helpBtn').onclick=()=>{
   panel('Как гулять по музею').append(
     el('p','Перетаскивайте картинку, чтобы осмотреться. Нажмите на пол, чтобы подойти, или на стрелку у арки, чтобы перейти в другой зал.'),
+    el('p','Выбирайте «Бумага», «Пряжа» или «Галерея» вверху экрана. Зал и ракурс сохранятся.'),
     el('p','На клавиатуре используйте W A S D для ходьбы и ← → для поворота. На телефоне удерживайте стрелки внизу.'),
     el('p','В каждом зале есть карточка человека. Нажмите на имя внизу или на портрет. На карте цветная точка отмечает ваш зал. Вверху — предки, внизу — путь назад.'),
     button('К первому залу',()=>jump(museum.home),'primary'),button('Карта залов',showMap));

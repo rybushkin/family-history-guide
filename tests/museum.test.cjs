@@ -54,3 +54,17 @@ test('Проверка структуры и размера дерева',()=>{
   assert.equal(layout(verify({...raw,root:pair})).rooms.length,127);
   assert.throws(()=>verify({...raw,root:{name:raw.root.name,parents:[pair,null]}}));
 });
+
+test('Старые проекты сохраняют бумажный стиль, смена интерьера сохраняет родство',()=>{
+  const original=verify(demo);
+  assert.equal(original.style,'paper');
+  assert.equal(verify({...demo,style:'invalid'}).style,'paper');
+  for(const style of ['paper','yarn','gallery']){
+    const saved=verify(JSON.parse(JSON.stringify({...original,style})));
+    const tree=layout(saved);
+    assert.equal(tree.style,style);
+    assert.deepEqual(saved.root,original.root);
+    assert.equal(tree.home.doors.length,2);
+    assert.equal(tree.byId.get('r0').x,-5.8);
+  }
+});

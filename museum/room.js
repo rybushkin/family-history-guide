@@ -152,7 +152,7 @@ window.paperRoom=(h,shell,set,{T,part,group,box,cut,fold,print,texture,paint,art
   vista();
   const left=group(set,-W,0,-6.064,pi/2);
   framed(left,0,2.1,0,2.55,2.55,art.portrait(h),{person:h.id});
-  print(left,art.chapter(h),5.04,2.15,.012,4.21,1.91,{person:h.id});
+  print(left,art.chapter(h),-5.04,2.15,.012,4.21,1.91,{person:h.id});
   if(h===home){
     craft.fir(set);
     crane(set,-3.22,3.57,-4.97,.69,pi+.31);
