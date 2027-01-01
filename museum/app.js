@@ -163,6 +163,7 @@ if(editable)setupEditor();
 else {$('viewerTitle').textContent=project.title;$('viewerTitle').hidden=false}
 const walk=visitor(museum,pictures,indicate,info);
 const geo=geographyHall({
+  region:moscowOverview,
   people:()=>museum.rooms.map(h=>({id:h.id,name:h.name,places:h.node.place?[h.node.place]:[],status:'Поколение '+(1+h.level)})),
   stop:()=>walk.stop(),person:id=>info(museum.byId.get(id))
 });

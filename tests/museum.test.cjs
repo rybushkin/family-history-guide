@@ -85,3 +85,25 @@ test('Места хранятся в карточках, в том числе б
   assert(points.every(p=>p.example));
   assert.equal(new Set(points.map(p=>p.name)).size,6);
 });
+
+test('Обзор Москвы сохраняет места Карасёвых и не подменяет точки своего дерева',()=>{
+  const read=file=>require('node:fs').readFileSync(require('node:path').join(__dirname,'../museum',file),'utf8');
+  const overview=require('node:vm').runInNewContext(read('central-russia.js')+'\n'+read('moscow.js')+'\nmoscowOverview');
+  const places=layout(verify(demo)).rooms.map(h=>h.node.place);
+  const end=overview.destination(places);
+  assert.equal(end.name,'Луговое');
+  assert.equal(places.filter(p=>p.name===end.name).length,2);
+  assert.equal(overview.destination([]),undefined);
+  assert.equal(overview.destination([{...end,example:false}]),undefined);
+  assert.equal(overview.destination([...places,{name:'Другое место',lat:0,lon:0}]),undefined);
+  assert.equal(overview.destination([{...end,lon:10}]),undefined);
+  for(const [w,h] of [[320,213],[375,323],[574,330],[952,744]]){
+    const {lat,lon,zoom}=overview.viewport(w,h,end);
+    const sy=Math.min(w/360,h/180)*zoom,sx=sy*Math.cos(lat*Math.PI/180);
+    const xCoord=p=>w/2+(p.lon-lon)*sx,yCoord=p=>h/2+(lat-p.lat)*sy;
+    const start={lon:37.617,lat:55.751};
+    assert(xCoord(start)>50&&xCoord(end)<w-50);
+    assert(yCoord(start)>38&&yCoord(end)<h-65);
+    assert(xCoord(end)-xCoord(start)>155);
+  }
+});

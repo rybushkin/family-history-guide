@@ -88,3 +88,11 @@ dialog.geoHall::backdrop{background:#25191080;backdrop-filter:blur(8px)}
 .geoPerson button:first-child b{display:none}
 .geoPerson button+button{flex:none;padding:0;width:42px;height:42px;border-radius:50%;color:var(--forest);background:#eee5d3}
 .geoPerson button+button:hover{background:#e2d4bd}
+.geoHall .mapCredit{font:12px/1.35 Arial,sans-serif;margin-top:5px;color:#625341}
+.geoHall .mapCredit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.geoHall .geoFit [data-overview]{color:var(--forest);font-weight:650}
+@media(max-width:760px){.geoHall .geoFit button{padding-inline:7px}.geoHall .mapCredit{font-size:11px}}
+@media(max-width:370px){.geoHall .geoFit button{font-size:11px;padding-inline:5px}}
+@media(max-height:700px) and (orientation:portrait){.geoHall .geoSide{overflow:auto}.geoHall .geoList{overflow:visible}}
+.geoHall .geoFit [hidden]{display:none}
+.geoHall .geoPick .mapCredit{display:block;margin:0 8px 12px}

@@ -1,4 +1,4 @@
-function geographyHall({people,stop,person,terrain}){
+function geographyHall({people,stop,person,region}){
   const dialog=document.createElement('dialog');
   dialog.className='geoHall';dialog.setAttribute('aria-labelledby','geoTitle');
   const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.6" ry="9.5"/><path d="M3 9h18M3 15h18"/></svg>';
@@ -7,7 +7,7 @@ function geographyHall({people,stop,person,terrain}){
     '<button class="geoClose" aria-label="Закрыть зал географии">×</button></div>'+
     '<div class="geoScene"><canvas tabindex="0" aria-label="Карта семьи. Стрелки перемещают, плюс и минус меняют масштаб. Места доступны в списке."></canvas>'+
     '<div class="geoZoom"><button title="Приблизить" aria-label="Приблизить">+</button><button title="Отдалить" aria-label="Отдалить">−</button></div>'+
-    '<div class="geoFit"><button>Все места</button><button>Весь мир</button></div></div>'+
+    '<div class="geoFit"><button>Все места</button><button data-overview>Москва</button><button>Весь мир</button></div></div>'+
     '<div class="geoSide"><div class="geoTools"><strong></strong><small></small>'+
     '<input type="search" placeholder="Имя или место" aria-label="Поиск по имени или месту">'+
     '<div class="geoFilters"><button>Места</button><button>Люди</button><button>Без точки</button></div>'+
@@ -18,7 +18,7 @@ function geographyHall({people,stop,person,terrain}){
   document.body.append(dialog);
   const get=sel=>dialog.querySelector(sel),canvas=get('canvas'),c=canvas.getContext('2d');
   const list=get('.geoList'),search=get('input[type=search]'),tabs=[...get('.geoFilters').children];
-  const [plus,minus]=get('.geoZoom').children,[fitAll,world]=get('.geoFit').children;
+  const [plus,minus]=get('.geoZoom').children,[fitAll,regionButton,world]=get('.geoFit').children;
   const [latInput,lonInput]=dialog.querySelectorAll('.geoPick input');
   const save=get('.geoPick button'),chosen=get('.geoChosen button');
   const clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),wrap=x=>((x+180)%360+360)%360-180;
@@ -30,6 +30,26 @@ function geographyHall({people,stop,person,terrain}){
   let atlas,all,places,unplaced,selected,mode,tab,pick,point,frame,finish;
   let lat=0,lon=0,zoom=1,w,h,r,sx,sy,hits=[],busy=false;
   const active=new Map();
+  let regional=false,destination,description;
+  const credit=document.createElement('div');
+  credit.className='mapCredit';
+  for(const [name,url] of [['OpenFreeMap','https://openfreemap.org/'],['© OpenMapTiles','https://openmaptiles.org/'],['© OpenStreetMap','https://www.openstreetmap.org/copyright']]){
+    const a=document.createElement('a');a.textContent=name;a.href=url;
+    a.target='_blank';a.rel='noopener noreferrer';
+    if(credit.childNodes.length)credit.append(' · ');
+    credit.append(a);
+  }
+  get('.geoTools small').after(credit);
+  function regionalView(){
+    modeTo('map');regional=true;
+    const view=region.viewport(canvas.clientWidth,canvas.clientHeight,destination);
+    lat=view.lat;lon=view.lon;zoom=view.zoom;
+    redraw();
+  }
+  regionButton.onclick=()=>{
+    selected=null;tab=places.length?0:1;search.value='';
+    regionalView();render();
+  };
   function dimensions(){
     w=canvas.clientWidth;h=canvas.clientHeight;
     r=Math.min(w,h)*.402*zoom;
@@ -50,6 +70,7 @@ function geographyHall({people,stop,person,terrain}){
       const xy=position(place);if(!xy)continue;
       const [x,y]=xy;
       if(x<-15||x>w+15||y<-15||y>h+15)continue;
+      if(regional&&(x<0||x>w||y<0||y>h))continue;
       const near=clusters.find(g=>Math.hypot(g.x-x,g.y-y)<40);
       if(near)near.items.push(place);
       else clusters.push({x,y,items:[place]});
@@ -60,7 +81,10 @@ function geographyHall({people,stop,person,terrain}){
       const q=control.getBoundingClientRect();
       blocked.push([q.left-rect.left-3,q.top-rect.top-3,q.right-rect.left+3,q.bottom-rect.top+3]);
     }
-    if(mode==='map')blocked.push([0,h-50,120,h]);
+    if(mode==='map'){
+      blocked.push([0,h-50,120,h]);
+      region.labels(c,w,h,lat,lon,sx,sy,blocked,regional?destination:null);
+    }
     clusters.sort((a,b)=>Number(b.items.includes(selected))-Number(a.items.includes(selected)));
     for(const group of clusters){
       const {x,y,items}=group,first=items[0],focus=items.includes(selected)||pick;
@@ -76,7 +100,8 @@ function geographyHall({people,stop,person,terrain}){
       c.shadowColor='transparent';
       if(focus){c.lineWidth=2;c.strokeStyle='#a03620';c.beginPath();c.arc(x,y,23,0,Math.PI*2);c.stroke()}
       hits.push({group,box:[x-21,y-21,x+21,y+21]});
-      let label=items.length>1&&!focus?count(items.length,'место','места','мест'):first.name;
+      let label=items.length>1&&!focus?
+        ((mode==='map'&&region.groupLabel?.(items))||count(items.length,'место','места','мест')):first.name;
       if(label){
         const max=Math.min(w-50,195);
         if(c.measureText(label).width>max){
@@ -94,6 +119,7 @@ function geographyHall({people,stop,person,terrain}){
       }
       c.restore();
     }
+    if(mode==='map')region.towns?.(c,w,h,lat,lon,sx,sy,blocked);
   }
   function paint(){
     frame=0;if(!dialog.open)return;
@@ -102,8 +128,10 @@ function geographyHall({people,stop,person,terrain}){
     canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
     c.scale(d,d);
     atlas??=physicalAtlas();
-    if(mode==='map')atlas.flat(c,w,h,lat,lon,sx,sy,terrain);
+    if(mode==='map')atlas.flat(c,w,h,lat,lon,sx,sy,region.terrain);
     else atlas.globe(c,w/2,h/2,r,lat,lon,busy);
+    const help=get('.geoTools small'),hint=regional&&destination?region.hint:description;
+    if(help.textContent!==hint)help.textContent=hint;
     mark();
   }
   function redraw(moving=false){
@@ -113,15 +141,17 @@ function geographyHall({people,stop,person,terrain}){
     }
     if(!frame&&dialog.open)frame=requestAnimationFrame(paint);
   }
-  new ResizeObserver(()=>redraw()).observe(canvas);
+  new ResizeObserver(()=>{
+    if(dialog.open&&regional)regionalView();else redraw();
+  }).observe(canvas);
   function modeTo(m){
     mode=m;
     for(const b of get('.geoSwitch').children)b.setAttribute('aria-pressed',String(m===b.dataset.view));
     dialog.dataset.mode=mode;
   }
-  function focus(p){lat=p.lat;lon=p.lon;redraw()}
+  function focus(p){regional=false;lat=p.lat;lon=p.lon;redraw()}
   function fit(items=places){
-    zoom=1;
+    regional=false;zoom=1;
     if(!items.length){lat=20;lon=15;redraw();return}
     const ys=items.map(p=>p.lat),xs=items.map(p=>(p.lon+360)%360).sort((a,b)=>a-b);
     let span=360,start=0;
@@ -203,7 +233,7 @@ function geographyHall({people,stop,person,terrain}){
   };
   save.onclick=()=>{if(point){dialog.close();pick({lat:+point.lat.toFixed(5),lon:+point.lon.toFixed(5)})}};
   function changeScale(k,x=w/2,y=h/2){
-    dimensions();
+    regional=false;dimensions();
     const before=[lat-(y-h/2)/sy,lon+(x-w/2)/sx];
     zoom=clamp(zoom*k,1,mode==='map'?90000:3.5);
     if(mode==='map'){
@@ -213,7 +243,7 @@ function geographyHall({people,stop,person,terrain}){
     redraw(true);
   }
   function pan(dx,dy){
-    dimensions();
+    regional=false;dimensions();
     lat=clamp(lat+dy/(mode==='map'?sy:r*rad),-90,90);
     lon=wrap(lon-dx/(mode==='map'?sx:r*rad*Math.max(.35,cos(lat))));
     redraw(true);
@@ -279,13 +309,15 @@ function geographyHall({people,stop,person,terrain}){
   chosen.onclick=()=>{selected=null;tab=0;render()};
   for(const b of get('.geoSwitch').children)b.onclick=()=>{
     if(mode===b.dataset.view)return;
-    modeTo(b.dataset.view);fit();if(selected)focus(selected);
+    modeTo(b.dataset.view);
+    if(mode==='map'&&destination&&!selected)regionalView();
+    else {fit();if(selected)focus(selected)}
   };
   get('.geoClose').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{active.clear();busy=false;clearTimeout(finish)});
   plus.onclick=()=>changeScale(2);minus.onclick=()=>changeScale(.5);
   fitAll.onclick=()=>{if(pick&&point)focus(point);else fit()};
-  world.onclick=()=>{zoom=1;lat=mode==='map'?0:20;lon=0;redraw()};
+  world.onclick=()=>{regional=false;zoom=1;lat=mode==='map'?0:20;lon=0;redraw()};
   function open(callback,initial){
     stop();
     pick=callback;selected=null;tab=0;search.value='';
@@ -302,14 +334,17 @@ function geographyHall({people,stop,person,terrain}){
     places=[...byPlace.values()].sort((a,b)=>b.people.length-a.people.length||a.name.localeCompare(b.name,'ru'));
     get('#geoTitle').textContent=pick?'Точка на карте':'Зал географии';
     get('.geoTools strong').textContent=count(all.length,'человек','человека','человек')+' · '+count(places.length,'место','места','мест');
-    get('.geoTools small').textContent=places.some(p=>p.example)?'Учебный пример. Места условные.':terrain?'Метки указывают на поселения. Цифры показывают число людей.':'Число на метке показывает, сколько человек связано с местом.';
+    description=places.some(p=>p.example)?'Учебный пример. Места условные.':region.description||'Число на метке показывает, сколько человек связано с местом.';
+    destination=!pick&&region.destination(places);
+    (pick?get('.geoPick'):get('.geoTools')).querySelector(pick?'p':'small').after(credit);
+    regionButton.hidden=!!pick;
     tabs[2].textContent='Без точки · '+unplaced.length;
     if(!places.length)tab=1;
     dialog.classList.toggle('picking',!!pick);
     fitAll.textContent=pick?'К точке':'Все места';
-    modeTo(pick?'map':'globe');dialog.showModal();
+    modeTo('map');dialog.showModal();
     setPoint(valid(initial)?initial:null);
-    fit(pick&&point?[point]:places);
+    if(destination)regionalView();else fit(pick&&point?[point]:places);
     if(pick&&point)zoom=Math.min(zoom,10);
     if(!pick)render();
     get('.geoClose').focus({preventScroll:true});
